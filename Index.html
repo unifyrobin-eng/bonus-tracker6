@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Bonus Tracker</title>
+
+<style>
+body{
+    font-family:Arial;
+    max-width:700px;
+    margin:auto;
+    padding:20px;
+}
+
+textarea{
+    width:100%;
+    height:200px;
+    padding:10px;
+}
+
+button{
+    padding:10px 20px;
+    margin-top:10px;
+    cursor:pointer;
+}
+
+.result{
+    margin-top:20px;
+    border:1px solid #ccc;
+    padding:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Bonus Tracker</h2>
+
+<p>Paste the request below:</p>
+
+<textarea id="rawData"></textarea>
+
+<br>
+
+<button onclick="analyzeData()">Analyze</button>
+<button onclick="saveData()">Save To Sheet</button>
+
+<div class="result">
+    <h3>Detected Data</h3>
+
+    <p>Email: <span id="email"></span></p>
+    <p>Account: <span id="account"></span></p>
+    <p>Amount: <span id="amount"></span></p>
+    <p>Source: <span id="source"></span></p>
+    <p>Status: <span id="status"></span></p>
+</div>
+
+<script>
+
+const scriptURL = "https://script.google.com/macros/s/AKfycbxnGDf9zai5RWny99KwGvU38HycCS-hq7MAYnsEn0bPBM6kQpS1UGzthFgbF9_meJ6CuA/exec";
+
+let extractedData = {};
+
+function analyzeData(){
+
+    const text = document.getElementById("rawData").value;
+
+    const sourceMatch = text.match(/Source\s+(.+)/i);
+    const accountMatch = text.match(/Account\s+(\d{5,8})/i);
+    const emailMatch = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    const amountMatch = text.match(/\b\d+\.\d{2}\b/);
+
+    extractedData = {
+        source: sourceMatch ? sourceMatch[1].trim() : "",
+        account: accountMatch ? accountMatch[1] : "",
+        email: emailMatch ? emailMatch[0] : "",
+        amount: amountMatch ? amountMatch[0] : ""
+    };
+
+    let status = "OK";
+
+    if(
+        !extractedData.source ||
+        !extractedData.account ||
+        !extractedData.email ||
+        !extractedData.amount
+    ){
+        status = "REVIEW";
+        alert("Some data could not be detected correctly. Please review before saving.");
+    }
+
+    extractedData.status = status;
+
+    document.getElementById("email").innerText = extractedData.email;
+    document.getElementById("account").innerText = extractedData.account;
+    document.getElementById("amount").innerText = extractedData.amount;
+    document.getElementById("source").innerText = extractedData.source;
+    document.getElementById("status").innerText = status;
+}
+
+function saveData(){
+
+    fetch(scriptURL,{
+        method:"POST",
+        body:JSON.stringify(extractedData)
+    })
+    .then(response => response.text())
+    .then(data => {
+        alert("Saved Successfully");
+    })
+    .catch(error => {
+        alert("Error Saving Data");
+        console.log(error);
+    });
+
+}
+
+</script>
+
+</body>
+</html>
